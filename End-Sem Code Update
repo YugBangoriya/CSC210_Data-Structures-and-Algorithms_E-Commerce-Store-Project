@@ -1,0 +1,824 @@
+import java.util.*;
+public class Main 
+{
+    //User Details
+    static class User 
+    {
+        final String name;
+        final boolean isPremium;
+
+        User(String name, boolean isPremium) 
+        {
+            this.name = name;
+            this.isPremium = isPremium;
+        }
+    }
+    public static void main(String[] args) 
+    {
+        Scanner input = new Scanner(System.in);
+        // User login
+        System.out.print("Enter your name: ");
+        String username = input.nextLine().trim();
+        if (username.isEmpty()) 
+        {
+            username = "Guest";
+        }
+        // Determine membership
+        String updatedname = username.trim();
+        boolean isPremium = updatedname.equalsIgnoreCase("Yug Bangoriya") || updatedname.equalsIgnoreCase("Rewant Agarwal");
+        User currentUser = new User(username, isPremium);
+
+        System.out.println("\nWelcome, " + currentUser.name + "!");
+        if (currentUser.isPremium) 
+        {
+            System.out.println("You are a PREMIUM member — your orders will be delivered earlier compared to others.");
+        } 
+        else 
+        {
+            System.out.println("You are a normal member.");
+        }
+
+        // Initialize Classes
+        GamingDenInventory inventory = new GamingDenInventory();
+        ShoppingCart cart = new ShoppingCart();
+        Wishlist wishlist = new Wishlist();
+        PaymentSystem paymentSystem = new PaymentSystem();
+        OrderQueue orders = new OrderQueue();
+
+        System.out.println("\nTotal Available Products in Inventory: " + inventory.getTotalProductCount());
+
+        // Main Menu
+        while (true) 
+        {
+            System.out.println("\n========================================");
+            System.out.println("The Gaming Den - Main Menu");
+            System.out.println("========================================");
+            System.out.println("1. Shop Products by Category");
+            System.out.println("2. View Cart");
+            System.out.println("3. View Wishlist");
+            System.out.println("4. Checkout");
+            System.out.println("5. Check Orders (Process Queue)");
+            System.out.println("6. View All Products (Full List)");
+            System.out.println("7. Search Product by Code");
+            System.out.println("8. Exit");
+            System.out.println("=========================================");
+            System.out.print("Enter your choice (1-8): ");
+            int choice = safeNextInt(input, 1, 8);
+
+            switch (choice) 
+            {
+                case 1:
+                    browseAndShopByCategory(inventory, cart, wishlist, input);
+                    break;
+                case 2:
+                    cart.displayCart();
+                    break;
+                case 3:
+                    wishlist.displayWishlist();
+                    if (wishlist.isEmpty()) break;
+                    System.out.println("\nWishlist Options:");
+                    System.out.println("1. Move item to Cart");
+                    System.out.println("2. Delete item from Wishlist");
+                    System.out.println("3. Back to Main Menu");
+                    System.out.print("Enter your choice (1-3): ");
+                    int option = safeNextInt(input, 1, 3);
+                    if (option == 1)
+                    {
+                        System.out.print("Enter index number of item to move to cart: ");
+                        int index = safeNextInt(input, 1, wishlist.size());
+                        GamingProduct item = wishlist.getItemByIndex(index);
+                        if (item != null) 
+                        {
+                            System.out.print("Enter quantity to add to cart: ");
+                            int qty = safeNextInt(input, 1, 100);
+                            if (cart.addItem(item, qty)) 
+                            {
+                                wishlist.removeByIndex(index);
+                                System.out.println(item.getName() + " moved from wishlist to cart");
+                            } 
+                            else 
+                            {
+                                System.out.println("Could not move item to cart");
+                            }
+                        } 
+                        else
+                        {
+                            System.out.println("Invalid index number");
+                        }
+                    }
+                    else if (option == 2) 
+                    {
+                        System.out.print("Enter index number of item to delete: ");
+                        int index = safeNextInt(input, 1, wishlist.size());
+                        GamingProduct removed = wishlist.removeByIndex(index);
+                        if (removed != null) 
+                        {
+                            System.out.println(removed.getName() + " deleted from wishlist");
+                        }
+                        else 
+                        {
+                            System.out.println("Invalid index number");
+                        }
+                    }
+                    break;
+                case 4:
+                    if (!cart.isEmpty()) 
+                    {
+                        System.out.print("Is this URGENT delivery? (Y/N): ");
+                        boolean urgent = safeYesNo(input);
+                        // premium flag derived from currentUser
+                        String payment = paymentSystem.selectPayment(input);
+                        if (payment != null) 
+                        {
+                            double total = cart.getTotal();
+                            // When placing order, pass current user's premium state
+                            orders.add(total, payment, urgent, currentUser.isPremium);
+                            cart.clearCart();
+                            System.out.println("Order placed!");
+                            if (currentUser.isPremium) 
+                            {
+                                System.out.println("Note: As a premium member, your order will be processed earlier than normal members.");
+                            }
+                        } 
+                        else 
+                        {
+                            System.out.println("Payment selection failed !! \nOrder not placed.");
+                        }
+                    } 
+                    else 
+                    {
+                        System.out.println("Cart is empty! \nAdd items first.");
+                    }
+                    break;
+                case 5:
+                    orders.processAll();
+                    break;
+                case 6:
+                    inventory.displayAllProducts();
+                    break;
+                case 7:
+                    System.out.print("Enter product code (e.g. MOU101): ");
+                    String code = safeNextString(input).toUpperCase();
+                    GamingProduct found = inventory.getProductByCode(code);
+                    if (found == null) 
+                    {
+                        System.out.println("Product code not found.");
+                    } 
+                    else 
+                    {
+                        System.out.println("Found: " + found);
+                        System.out.print("Add to cart (C) or wishlist (W) or no (N): ");
+                        String step = safeNextString(input);
+                        if (step.equalsIgnoreCase("C")) 
+                        {
+                            System.out.print("Enter quantity (1-100): ");
+                            int qty = safeNextInt(input, 1, 100);
+                            if (cart.addItem(found, qty)) 
+                            {
+                                System.out.println(found.getName() + " added to cart!");
+                            }
+                            else 
+                            {
+                                System.out.println("Failed to add to cart");
+                            }
+                        }
+                        else if (step.equalsIgnoreCase("W"))
+                        {
+                            wishlist.addToWishlist(found);
+                            System.out.println(found.getName() + " added to wishlist!");
+                        } 
+                        else 
+                        {
+                            System.out.println("No action taken.");
+                        }
+                    }
+                    break;
+                case 8:
+                    System.out.println("Thank you for visiting Gaming Den!");
+                    input.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice! Please select 1-8.");
+            }
+        }
+    }
+
+    // Input Helping & Correction
+    private static int safeNextInt(Scanner input, int low, int high) 
+    {
+        while (true) 
+        {
+            String line = input.nextLine().trim();
+            try 
+            {
+                int v = Integer.parseInt(line);
+                if (v >= low && v <= high) return v;
+            } 
+            catch (NumberFormatException ignored) {}
+            System.out.print("Enter a number between " + low + " and " + high + ": ");
+        }
+    }
+
+    private static String safeNextString(Scanner input) 
+    {
+        while (true)
+        {
+            String s = input.nextLine().trim();
+            if (!s.isEmpty()) return s;
+            System.out.print("Input cannot be empty. Try again: ");
+        }
+    }
+
+    private static boolean safeYesNo(Scanner input) 
+    {
+        while (true) 
+        {
+            String s = input.nextLine().trim().toUpperCase();
+            if (s.equals("Y") || s.equals("YES")) return true;
+            if (s.equals("N") || s.equals("NO")) return false;
+            System.out.print("Please enter Y or N: ");
+        }
+    }
+
+    // Browsing Main Menu & Sorting
+    private static void browseAndShopByCategory(GamingDenInventory inventory, ShoppingCart cart, Wishlist wishlist, Scanner scanner) 
+    {
+        System.out.println("\nBROWSE PRODUCTS BY CATEGORY");
+        System.out.println("1. Gaming Headphones");
+        System.out.println("2. Gaming Monitors");
+        System.out.println("3. Gaming Laptops");
+        System.out.println("4. Gaming Mouse");
+        System.out.println("5. Gaming Keyboards");
+        System.out.println("6. Gaming PCs");
+        System.out.println("7. Gaming Chairs");
+        System.out.println("8. Mousepads");
+        System.out.println("9. Speakers");
+        System.out.println("10. Webcams");
+        System.out.println("11. Back to Main Menu");
+        System.out.print("Select category to browse: ");
+        int selection = safeNextInt(scanner, 1, 11);
+        if (selection == 11) return;
+
+        List<GamingProduct> menuoption = inventory.getCategoryByIndex(selection);
+        if (menuoption == null || menuoption.isEmpty()) 
+        {
+            System.out.println("No products in this category.");
+            return;
+        }
+
+        ArrayList<GamingProduct> working = new ArrayList<>(menuoption);
+        System.out.println("\nSort options:");
+        System.out.println("0. No sort (default order)");
+        System.out.println("1. Price -> Low to High (Heap Sort)");
+        System.out.println("2. Price -> High to Low (Heap Sort)");
+        System.out.println("3. Rating -> High to Low (Quick Sort)");
+        System.out.print("Choose sort option (0-3): ");
+        int sortchoice = safeNextInt(scanner, 0, 3);
+
+        switch (sortchoice) 
+        {
+            case 1 -> heapSort(working, Comparator.comparingDouble(GamingProduct::getPrice));
+            case 2 -> heapSort(working, Comparator.comparingDouble(GamingProduct::getPrice).reversed());
+            case 3 -> quickSort(working, 0, working.size() - 1, Comparator.comparingDouble(GamingProduct::getRating).reversed());
+            default -> { }
+        }
+
+        System.out.println("\n" + inventory.getCategoryName(selection));
+        for (int i = 0; i < working.size(); i++)
+        {
+            System.out.println((i + 1) + ". " + working.get(i).briefString());
+        }
+        System.out.println((working.size() + 1) + ". Back to category selection");
+        System.out.print("Select product to add to cart/wishlist (1-" + (working.size() + 1) + "): ");
+        int productChoice = safeNextInt(scanner, 1, working.size() + 1);
+        if (productChoice == working.size() + 1) return;
+
+        GamingProduct selectedProduct = working.get(productChoice - 1);
+        System.out.println("\nProduct Details\n" + selectedProduct);
+        System.out.print("Add this product to cart (C) or wishlist (W) or no (N): ");
+        String choice = safeNextString(scanner);
+        if (choice.equalsIgnoreCase("C"))
+        {
+            System.out.print("Enter quantity (1-100): ");
+            int qty = safeNextInt(scanner, 1, 100);
+            if (cart.addItem(selectedProduct, qty)) 
+            {
+                System.out.println(selectedProduct.getName() + " added to cart!");
+            } 
+            else 
+            {
+                System.out.println("Failed to add to cart (unexpected).");
+            }
+        } 
+        else if (choice.equalsIgnoreCase("W")) 
+        {
+            wishlist.addToWishlist(selectedProduct);
+            System.out.println(selectedProduct.getName() + " added to wishlist!");
+        } 
+        else 
+        {
+            System.out.println("No action taken.");
+        }
+    }
+
+    // Sorting Helper Methods
+    private static <T> void heapSort(ArrayList<T> a, Comparator<T> comp) 
+    {
+        int n = a.size();
+        for (int i = n / 2 - 1; i >= 0; i--) heapify(a, n, i, comp);
+        for (int end = n - 1; end > 0; end--) {
+            Collections.swap(a, 0, end);
+            heapify(a, end, 0, comp);
+        }
+    }
+
+    private static <T> void heapify(ArrayList<T> a, int heapSize, int root, Comparator<T> comp) 
+    {
+        int extreme = root, left = 2 * root + 1, right = 2 * root + 2;
+        if (left < heapSize && comp.compare(a.get(left), a.get(extreme)) > 0) extreme = left;
+        if (right < heapSize && comp.compare(a.get(right), a.get(extreme)) > 0) extreme = right;
+        if (extreme != root) 
+        {
+            Collections.swap(a, root, extreme);
+            heapify(a, heapSize, extreme, comp);
+        }
+    }
+
+    private static <T> void quickSort(ArrayList<T> a, int lo, int hi, Comparator<T> comp) 
+    {
+        if (lo >= hi) return;
+        int p = partition(a, lo, hi, comp);
+        quickSort(a, lo, p - 1, comp);
+        quickSort(a, p + 1, hi, comp);
+    }
+
+    private static <T> int partition(ArrayList<T> a, int lo, int hi, Comparator<T> comp) 
+    {
+        T pivot = a.get(hi);
+        int i = lo;
+        for (int j = lo; j < hi; j++) 
+        {
+            if (comp.compare(a.get(j), pivot) <= 0) 
+            {
+                Collections.swap(a, i, j);
+                i++;
+            }
+        }
+        Collections.swap(a, i, hi);
+        return i;
+    }
+
+    //Product Management
+    static class GamingProduct 
+    {
+        private final String code;
+        private final String name;
+        private final double price;
+        private final String color;
+        private final String brand;
+        private final String connectivity;
+        private final double weight;
+        private final String country;
+        private final int warrantyYears;
+        private final double rating;
+
+        public GamingProduct(String code, String name, double price, String color, String brand, String connectivity, double weight, String country, int warrantyYears, double rating) 
+        {
+            this.code = code;
+            this.name = name;
+            this.price = price;
+            this.color = color;
+            this.brand = brand;
+            this.connectivity = connectivity;
+            this.weight = weight;
+            this.country = country;
+            this.warrantyYears = warrantyYears;
+            this.rating = rating;
+        }
+
+        public String getCode() { return code; }
+        public String getName() { return name; }
+        public double getPrice() { return price; }
+        public double getRating() { return rating; }
+
+        @Override
+        public String toString() 
+        {
+            return String.format("%s | %s | Rs %.2f | Rating: %.1f | %s | %s | %.3fkg | %s | %dy warranty",
+                    code, name, price, rating, brand, connectivity, weight, country, warrantyYears);
+        }
+
+        public String briefString() 
+        {
+            return String.format("%s - %s | Rs %.2f | (%s) | Rating: %.1f",
+                    code, name, price, brand, rating);
+        }
+    }
+
+    // Inventory with HashMap 
+    static class GamingDenInventory 
+    {
+        private final ArrayList<GamingProduct> headphones = new ArrayList<>();
+        private final ArrayList<GamingProduct> monitors = new ArrayList<>();
+        private final ArrayList<GamingProduct> laptops = new ArrayList<>();
+        private final ArrayList<GamingProduct> mice = new ArrayList<>();
+        private final ArrayList<GamingProduct> keyboards = new ArrayList<>();
+        private final ArrayList<GamingProduct> pcs = new ArrayList<>();
+        private final ArrayList<GamingProduct> chairs = new ArrayList<>();
+        private final ArrayList<GamingProduct> mousepads = new ArrayList<>();
+        private final ArrayList<GamingProduct> speakers = new ArrayList<>();
+        private final ArrayList<GamingProduct> webcams = new ArrayList<>();
+
+        private final HashMap<String, GamingProduct> productMap = new HashMap<>();
+
+        public GamingDenInventory() 
+        {
+            initializeAll();
+        }
+
+        private void add(ArrayList<GamingProduct> list, GamingProduct p) 
+        {
+            list.add(p);
+            productMap.put(p.getCode(), p);
+        }
+
+        public GamingProduct getProductByCode(String code) { return productMap.get(code); }
+
+        public int getTotalProductCount() { return productMap.size(); }
+
+        public List<GamingProduct> getCategoryByIndex(int idx) 
+        {
+            return switch (idx) 
+            {
+                case 1 -> headphones;
+                case 2 -> monitors;
+                case 3 -> laptops;
+                case 4 -> mice;
+                case 5 -> keyboards;
+                case 6 -> pcs;
+                case 7 -> chairs;
+                case 8 -> mousepads;
+                case 9 -> speakers;
+                case 10 -> webcams;
+                default -> null;
+            };
+        }
+
+        public String getCategoryName(int idx) 
+        {
+            return switch (idx) 
+            {
+                case 1 -> "Gaming Headphones";
+                case 2 -> "Gaming Monitors";
+                case 3 -> "Gaming Laptops";
+                case 4 -> "Gaming Mouse";
+                case 5 -> "Gaming Keyboards";
+                case 6 -> "Gaming PCs";
+                case 7 -> "Gaming Chairs";
+                case 8 -> "Mousepads";
+                case 9 -> "Speakers";
+                case 10 -> "Webcams";
+                default -> "Unknown Category";
+            };
+        }
+
+        public void displayAllProducts() 
+        {
+            System.out.println("\nFull Product Catalog\n========================================");
+            displayCategory("Gaming Headphones", headphones);
+            displayCategory("Gaming Monitors", monitors);
+            displayCategory("Gaming Laptops", laptops);
+            displayCategory("Gaming Mouse", mice);
+            displayCategory("Gaming Keyboards", keyboards);
+            displayCategory("Gaming PCs", pcs);
+            displayCategory("Gaming Chairs", chairs);
+            displayCategory("Mousepads", mousepads);
+            displayCategory("Speakers", speakers);
+            displayCategory("Webcams", webcams);
+            System.out.println("========================================");
+        }
+
+        private void displayCategory(String title, List<GamingProduct> list) 
+        {
+            System.out.println("\n=== " + title + " (" + list.size() + ") ===");
+            int i = 1;
+            for (GamingProduct p : list) 
+            {
+                System.out.println((i++) + ". " + p.briefString());
+            }
+        }
+
+        // Storing 100 Products
+        private void initializeAll() 
+        {
+            // Headphones
+            add(headphones, new GamingProduct("HDP101", "SteelSeries Arctis Pro Wireless", 32999.00, "Black", "SteelSeries", "Wireless Dual", 0.372, "Denmark", 2, 4.9));
+            add(headphones, new GamingProduct("HDP102", "Corsair Virtuoso RGB Wireless XT", 21999.00, "Gunmetal", "Corsair", "Wireless 2.4GHz", 0.382, "USA", 2, 4.8));
+            add(headphones, new GamingProduct("HDP103", "Razer BlackShark V2 Pro", 18999.00, "Black", "Razer", "Wireless 2.4GHz", 0.320, "Singapore", 2, 4.8));
+            add(headphones, new GamingProduct("HDP104", "HyperX Cloud Flight S", 13999.00, "Black", "HyperX", "Wireless 2.4GHz", 0.315, "USA", 2, 4.8));
+            add(headphones, new GamingProduct("HDP105", "Audio-Technica ATH-G1WL", 24999.00, "Black", "Audio-Technica", "Wireless 2.4GHz", 0.220, "Japan", 2, 4.9));
+            add(headphones, new GamingProduct("HDP106", "Audeze Maxwell Wireless", 39999.00, "Black", "Audeze", "Wireless 2.4GHz/Bluetooth", 0.513, "USA", 2, 4.9));
+            add(headphones, new GamingProduct("HDP107", "Razer Barracuda Pro Wireless", 27999.00, "Black", "Razer", "Wireless 2.4GHz/Bluetooth", 0.340, "Singapore", 1, 4.7));
+            add(headphones, new GamingProduct("HDP108", "Logitech G PRO X 2 LIGHTSPEED", 24999.00, "Black", "Logitech", "Wireless LIGHTSPEED", 0.345, "Switzerland", 2, 4.8));
+            add(headphones, new GamingProduct("HDP109", "SteelSeries Arctis Nova Pro Wireless", 37999.00, "Black", "SteelSeries", "Wireless Dual Battery", 0.338, "Denmark", 2, 4.8));
+            add(headphones, new GamingProduct("HDP110", "HyperX Cloud Alpha Wireless", 17999.00, "Black/Red", "HyperX", "Wireless 2.4GHz", 0.298, "USA", 2, 4.7));
+
+            // Monitors
+            add(monitors, new GamingProduct("MON101", "ASUS ROG Swift PG279QM 27", 54999.00, "Black", "ASUS", "HDMI 2.0/DP 1.4", 7.0, "Taiwan", 3, 4.9));
+            add(monitors, new GamingProduct("MON102", "Dell Alienware AW2721D 27", 49999.00, "Lunar Light", "Dell", "HDMI 2.0/DP 1.4", 6.4, "China", 3, 4.8));
+            add(monitors, new GamingProduct("MON103", "LG 27GN950-B UltraGear", 64999.00, "Black", "LG", "HDMI 2.1/DP 1.4", 6.1, "South Korea", 3, 4.9));
+            add(monitors, new GamingProduct("MON104", "Samsung Odyssey G7 32", 59999.00, "Black", "Samsung", "HDMI 2.0/DP 1.4", 9.3, "South Korea", 3, 4.8));
+            add(monitors, new GamingProduct("MON105", "Acer Predator X27 27", 129999.00, "Black", "Acer", "HDMI 2.0/DP 1.4", 7.0, "Taiwan", 3, 4.9));
+            add(monitors, new GamingProduct("MON106", "MSI MPG 321URX QD-OLED", 139999.00, "Black", "MSI", "HDMI 2.1/DP 2.1", 8.2, "Taiwan", 3, 4.9));
+            add(monitors, new GamingProduct("MON107", "ASUS ROG Swift OLED PG32UCDM", 149999.00, "Black", "ASUS", "HDMI 2.1/DP 2.1", 7.8, "Taiwan", 3, 4.9));
+            add(monitors, new GamingProduct("MON108", "Dell Alienware AW3225QF", 119999.00, "Lunar Light", "Dell", "HDMI 2.1/DP 2.1", 9.1, "China", 3, 4.8));
+            add(monitors, new GamingProduct("MON109", "LG UltraGear 32GQ950-B", 89999.00, "Black", "LG", "HDMI 2.1/DP 1.4", 8.7, "South Korea", 3, 4.7));
+            add(monitors, new GamingProduct("MON110", "HP Omen 32 QD-OLED", 134999.00, "Black", "HP", "HDMI 2.1/DP 1.4", 7.5, "Taiwan", 1, 4.8));
+
+            // Laptops
+            add(laptops, new GamingProduct("LAP101", "ASUS ROG Zephyrus G15", 149999.00, "Eclipse Gray", "ASUS", "USB-C/HDMI", 1.9, "Taiwan", 2, 4.8));
+            add(laptops, new GamingProduct("LAP102", "Razer Blade 15", 179999.00, "Black", "Razer", "Thunderbolt 4", 2.1, "Taiwan", 1, 4.9));
+            add(laptops, new GamingProduct("LAP103", "MSI GE76 Raider", 199999.00, "Titanium Blue", "MSI", "USB-C/HDMI", 2.9, "Taiwan", 2, 4.7));
+            add(laptops, new GamingProduct("LAP104", "Alienware m15 R7", 189999.00, "Dark Side", "Dell", "USB-C/HDMI", 2.42, "China", 2, 4.8));
+            add(laptops, new GamingProduct("LAP105", "HP Omen 17", 124999.00, "Shadow Black", "HP", "USB-C/HDMI", 2.78, "China", 1, 4.6));
+            add(laptops, new GamingProduct("LAP106", "ASUS TUF Gaming F17", 119999.00, "Mecha Gray", "ASUS", "USB-C/HDMI", 2.6, "Taiwan", 2, 4.7));
+            add(laptops, new GamingProduct("LAP107", "Lenovo Legion Pro 5 16ARX8", 154999.00, "Storm Grey", "Lenovo", "USB-C/HDMI", 2.5, "China", 1, 4.8));
+            add(laptops, new GamingProduct("LAP108", "MSI Crosshair 16 HX", 163999.00, "Black", "MSI", "Thunderbolt 4/HDMI", 2.45, "Taiwan", 2, 4.9));
+            add(laptops, new GamingProduct("LAP109", "Acer Predator Helios Neo 16", 194999.00, "Abyssal Black", "Acer", "USB-C/HDMI", 2.7, "Taiwan", 1, 4.8));
+            add(laptops, new GamingProduct("LAP110", "Dell G15 5530 Gaming", 109999.00, "Dark Shadow Grey", "Dell", "USB-C/HDMI", 2.65, "China", 1, 4.6));
+
+            // Mice
+            add(mice, new GamingProduct("MOU101", "Logitech G102", 1250.00, "Black", "Logitech", "Wired", 0.085, "China", 2, 4.5));
+            add(mice, new GamingProduct("MOU102", "Logitech G304", 2600.00, "Black", "Logitech", "Wireless", 0.099, "China", 2, 4.6));
+            add(mice, new GamingProduct("MOU103", "Razer DeathAdder", 1400.00, "White", "Razer", "Wired", 0.105, "China", 1, 4.4));
+            add(mice, new GamingProduct("MOU104", "Zebronics Astro", 450.00, "White", "Zebronics", "Wired", 0.120, "China", 2, 4.0));
+            add(mice, new GamingProduct("MOU105", "Zebronics Transformer M", 700.00, "Grey & Blue", "Zebronics", "Wired", 0.115, "China", 1, 4.1));
+            add(mice, new GamingProduct("MOU106", "ASUS TUF M4", 2850.00, "Black", "Asus", "Wired", 0.074, "Taiwan", 3, 4.7));
+            add(mice, new GamingProduct("MOU107", "Lenovo M210", 1050.00, "Black", "Lenovo", "Wired", 0.095, "China", 3, 4.3));
+            add(mice, new GamingProduct("MOU108", "Lenovo Legion M410", 3000.00, "Black", "Lenovo", "Wired", 0.110, "China", 3, 4.6));
+            add(mice, new GamingProduct("MOU109", "Razer Basilisk V3", 4900.00, "Black", "Razer", "Wired", 0.101, "China", 1, 4.8));
+            add(mice, new GamingProduct("MOU110", "Razer Viper V3", 19000.00, "Red", "Razer", "Wireless", 0.059, "China", 1, 4.9));
+
+            // Keyboards
+            add(keyboards, new GamingProduct("KBD101", "Zebronics War-K", 800.00, "Black", "Zebronics", "Wired", 0.650, "China", 1, 4.2));
+            add(keyboards, new GamingProduct("KBD102", "Zebronics Transformer K1", 600.00, "Black", "Zebronics", "Wired", 0.580, "China", 1, 4.0));
+            add(keyboards, new GamingProduct("KBD103", "Razer Blackwidow V3", 6550.00, "Black", "Razer", "Wired", 1.350, "China", 1, 4.8));
+            add(keyboards, new GamingProduct("KBD104", "Razer Huntsman Mini", 7050.00, "Mercury", "Razer", "Wired", 0.460, "China", 1, 4.7));
+            add(keyboards, new GamingProduct("KBD105", "Logitech G213 Prodigy", 4500.00, "Black", "Logitech", "Wired", 1.000, "China", 2, 4.6));
+            add(keyboards, new GamingProduct("KBD106", "Logitech G515 Lightspeed", 10000.00, "Black", "Logitech", "Wireless", 0.860, "China", 1, 4.8));
+            add(keyboards, new GamingProduct("KBD107", "Asus ROG Azoth", 27000.00, "White", "Asus", "Wireless", 1.490, "Taiwan", 2, 4.9));
+            add(keyboards, new GamingProduct("KBD108", "Lenovo Legion K510", 5000.00, "Black", "Lenovo", "Wired", 1.200, "China", 3, 4.5));
+            add(keyboards, new GamingProduct("KBD109", "HP GK400F", 2300.00, "Black", "HP", "Wired", 0.920, "China", 1, 4.3));
+            add(keyboards, new GamingProduct("KBD110", "HP K300", 1200.00, "Black", "HP", "Wired", 0.780, "China", 1, 4.2));
+
+            // PCs
+            add(pcs, new GamingProduct("PCD101", "ASUS ROG Strix G15 Gaming Desktop", 124999.00, "Black", "ASUS", "USB/Ethernet", 15.5, "Taiwan", 2, 4.7));
+            add(pcs, new GamingProduct("PCD102", "Dell Alienware Aurora R15", 179999.00, "Lunar Light", "Dell", "USB/Ethernet", 18.2, "China", 2, 4.8));
+            add(pcs, new GamingProduct("PCD103", "MSI Infinite RS 13th", 169999.00, "Black", "MSI", "USB/Ethernet", 16.8, "Taiwan", 2, 4.7));
+            add(pcs, new GamingProduct("PCD104", "HP Omen 45L Gaming Desktop", 154999.00, "Black", "HP", "USB/Ethernet", 17.3, "USA", 2, 4.6));
+            add(pcs, new GamingProduct("PCD105", "Acer Predator Orion 7000", 189999.00, "Black", "Acer", "USB/Ethernet", 19.1, "Taiwan", 2, 4.8));
+            add(pcs, new GamingProduct("PCD106", "Corsair Vengeance i7400", 164999.00, "Black", "Corsair", "USB/Ethernet", 16.5, "USA", 2, 4.7));
+            add(pcs, new GamingProduct("PCD107", "Lenovo Legion Tower 7i", 149999.00, "Storm Grey", "Lenovo", "USB/Ethernet", 15.9, "China", 2, 4.6));
+            add(pcs, new GamingProduct("PCD108", "NZXT Player: Three Prime", 139999.00, "White", "NZXT", "USB/Ethernet", 14.8, "USA", 1, 4.5));
+            add(pcs, new GamingProduct("PCD109", "Origin PC Neuron Gaming Desktop", 199999.00, "Black", "Origin", "USB/Ethernet", 20.2, "USA", 1, 4.9));
+            add(pcs, new GamingProduct("PCD110", "CyberPowerPC Gamer Supreme Liquid Cool", 129999.00, "Black", "CyberPowerPC", "USB/Ethernet", 16.1, "USA", 2, 4.5));
+
+            // Chairs
+            add(chairs, new GamingProduct("CHR101", "Cellbell Transformer Series", 10000.00, "Blue", "Cellbell", "Adjustable", 25.0, "India", 1, 4.3));
+            add(chairs, new GamingProduct("CHR102", "GTPLAYER Gaming Chair", 11000.00, "White", "GTPLAYER", "Adjustable", 23.5, "Vietnam", 1, 4.4));
+            add(chairs, new GamingProduct("CHR103", "AutoFull G7 Ergonomic Chair", 75000.00, "Black", "AutoFull", "Adjustable", 28.2, "China", 1, 4.8));
+            add(chairs, new GamingProduct("CHR104", "Corsair T3 RUSH", 45000.00, "Grey", "Corsair", "Adjustable", 26.8, "China", 1, 4.7));
+            add(chairs, new GamingProduct("CHR105", "Secretlab Titan Evo", 50000.00, "Brown", "Secretlab", "Adjustable", 32.1, "China", 1, 4.9));
+            add(chairs, new GamingProduct("CHR106", "Dr Luxur Weavemonster", 18000.00, "Grey", "Dr Luxur", "Adjustable", 24.3, "China", 1, 4.5));
+            add(chairs, new GamingProduct("CHR107", "Green Soul Blade Chair", 11000.00, "Blue", "Green Soul", "Adjustable", 22.7, "India", 1, 4.3));
+            add(chairs, new GamingProduct("CHR108", "ASE Gaming Gold Series Chair", 7600.00, "Black", "ASE Gaming", "Adjustable", 21.5, "China", 1, 4.2));
+            add(chairs, new GamingProduct("CHR109", "Cellbell Transformer Series (Grey)", 12000.00, "Grey", "Cellbell", "Adjustable", 25.2, "India", 1, 4.4));
+            add(chairs, new GamingProduct("CHR110", "GTPLAYER Basic", 9000.00, "Black", "GTPLAYER", "Adjustable", 22.0, "China", 1, 4.1));
+
+            // Mousepads
+            add(mousepads, new GamingProduct("MPD101", "HyperX Pulsefire Mat (Medium)", 1100.00, "Black", "HyperX", "Cloth", 0.450, "China", 1, 4.5));
+            add(mousepads, new GamingProduct("MPD102", "HyperX Pulsefire Mat (Large/XL)", 1350.00, "Black", "HyperX", "Cloth", 0.680, "China", 1, 4.6));
+            add(mousepads, new GamingProduct("MPD103", "Logitech Desk Mat – Studio Series", 2000.00, "Mid Grey", "Logitech", "Cloth", 0.750, "China", 1, 4.7));
+            add(mousepads, new GamingProduct("MPD104", "Logitech G240 Cloth Gaming Pad", 1050.00, "Black", "Logitech", "Cloth", 0.340, "China", 1, 4.4));
+            add(mousepads, new GamingProduct("MPD105", "Dell Standard Cloth Mousepad", 500.00, "Black", "Dell", "Cloth", 0.280, "Vietnam", 1, 4.0));
+            add(mousepads, new GamingProduct("MPD106", "ASUS ROG Sheath Extended Pad", 5750.00, "Black", "ASUS ROG", "Cloth", 1.200, "China", 1, 4.8));
+            add(mousepads, new GamingProduct("MPD107", "ASUS ROG Techmat XL Desk Mat", 525.00, "Black", "ASUS ROG", "Cloth", 0.420, "China", 1, 4.3));
+            add(mousepads, new GamingProduct("MPD108", "Lenovo Legion Gaming Speed Pad", 525.00, "Black", "Lenovo", "Cloth", 0.380, "China", 1, 4.2));
+            add(mousepads, new GamingProduct("MPD109", "Lenovo Cyber Tech Mouse Pad", 175.00, "Black", "Lenovo", "Cloth", 0.250, "China", 1, 4.0));
+            add(mousepads, new GamingProduct("MPD110", "Zebronics Blaze RGB Gaming Pad", 700.00, "Black", "Zebronics", "RGB Cloth", 0.480, "China", 1, 4.2));
+
+            // Speakers
+            add(speakers, new GamingProduct("SPR101", "ZEBRONICS Fame", 379.00, "Black", "ZEBRONICS", "USB/AUX", 0.850, "China", 1, 4.0));
+            add(speakers, new GamingProduct("SPR102", "ZEBRONICS Igloo 1", 399.00, "Black", "ZEBRONICS", "USB/AUX", 0.920, "China", 1, 4.1));
+            add(speakers, new GamingProduct("SPR103", "ZEBRONICS Zeb Wonderbar", 699.00, "Black", "ZEBRONICS", "USB/AUX", 1.100, "China", 1, 4.2));
+            add(speakers, new GamingProduct("SPR104", "ZEBRONICS Zeb-Warrior", 539.00, "Black", "ZEBRONICS", "USB/AUX", 0.980, "China", 1, 4.1));
+            add(speakers, new GamingProduct("SPR105", "ZEBRONICS Zeb-Pluto", 269.00, "Black", "ZEBRONICS", "USB/AUX", 0.750, "China", 1, 3.9));
+            add(speakers, new GamingProduct("SPR106", "ZEBRONICS Blues 2.0", 699.00, "Black", "ZEBRONICS", "USB/AUX", 1.050, "China", 1, 4.2));
+            add(speakers, new GamingProduct("SPR107", "ZEBRONICS Igloo 2", 799.00, "Black", "ZEBRONICS", "USB/AUX", 1.150, "China", 1, 4.3));
+            add(speakers, new GamingProduct("SPR108", "Logitech S150 Digital Usb", 1999.00, "Black", "Logitech", "USB", 1.350, "China", 1, 4.5));
+            add(speakers, new GamingProduct("SPR109", "Logitech Z623", 379.00, "Black", "Logitech", "USB/AUX", 0.890, "China", 1, 4.0));
+            add(speakers, new GamingProduct("SPR110", "Dell True Stereo Speakerphone", 8639.00, "White", "Dell", "USB/Bluetooth", 2.200, "China", 3, 4.7));
+
+            // Webcams
+            add(webcams, new GamingProduct("WBC101", "Logitech Brio 100", 2695.00, "Black", "Logitech", "USB", 0.063, "China", 1, 4.4));
+            add(webcams, new GamingProduct("WBC102", "Logitech C270 HD", 1995.00, "Black", "Logitech", "USB", 0.075, "China", 2, 4.3));
+            add(webcams, new GamingProduct("WBC103", "Logitech C922 Pro Stream", 9600.00, "Black", "Logitech", "USB", 0.162, "China", 1, 4.7));
+            add(webcams, new GamingProduct("WBC104", "Logitech Brio 300 Full Hd", 5999.00, "Black", "Logitech", "USB", 0.090, "Vietnam", 1, 4.6));
+            add(webcams, new GamingProduct("WBC105", "ZEBRONICS Zeb-Crisp Pro Digital Zoom", 1425.00, "Black", "ZEBRONICS", "USB", 0.120, "China", 1, 4.1));
+            add(webcams, new GamingProduct("WBC106", "Zebronics FHD", 1199.00, "Black", "ZEBRONICS", "USB", 0.105, "India", 1, 4.0));
+            add(webcams, new GamingProduct("WBC107", "Zebronics Zeb-Ultimate Pro", 1399.00, "Black", "ZEBRONICS", "USB", 0.135, "China", 1, 4.1));
+            add(webcams, new GamingProduct("WBC108", "Lenovo 510 FHD", 5999.00, "White", "Lenovo", "USB", 0.145, "China", 3, 4.6));
+            add(webcams, new GamingProduct("WBC109", "Lenovo 300 FHD", 2799.00, "White", "Lenovo", "USB", 0.125, "China", 3, 4.4));
+            add(webcams, new GamingProduct("WBC110", "Lenovo Essential", 8205.00, "Black", "Lenovo", "USB", 0.180, "China", 1, 4.7));
+        }
+    }
+
+    // Cart Feature
+    static class CartItem 
+    {
+        GamingProduct product;
+        int qty;
+        CartItem(GamingProduct p, int q) { product = p; qty = q; }
+        double lineTotal() { return product.getPrice() * qty; }
+    }
+
+    static class ShoppingCart 
+    {
+        private final ArrayList<CartItem> items = new ArrayList<>();
+
+        public boolean addItem(GamingProduct p, int qty) 
+        {
+            if (qty <= 0) 
+            {
+                System.out.println("Quantity must be positive!");
+                return false;
+            }
+            for (CartItem cartitem : items) 
+            {
+                if (cartitem.product.getCode().equals(p.getCode())) 
+                {
+                    cartitem.qty += qty;
+                    return true;
+                }
+            }
+            items.add(new CartItem(p, qty));
+            return true;
+        }
+
+        public boolean isEmpty() { return items.isEmpty(); }
+
+        public double getTotal() 
+        {
+            double total = 0;
+            for (CartItem cartitem : items) total += cartitem.lineTotal();
+            return total;
+        }
+
+        public void clearCart() { items.clear(); }
+
+        public void displayCart() 
+        {
+            System.out.println("\nShopping Cart");
+            if (items.isEmpty()) 
+            {
+                System.out.println("Your cart is empty!");
+                return;
+            }
+            int i = 1;
+            double total = 0;
+            int totalUnits = 0;
+            for (CartItem cartitem : items) 
+            {
+                System.out.printf("%d. %s\n", i++, cartitem.product.briefString());
+                System.out.printf("   Code: %s | Qty: %d x Rs %.2f = Rs %.2f\n",
+                        cartitem.product.getCode(), cartitem.qty, cartitem.product.getPrice(), cartitem.lineTotal());
+                total += cartitem.lineTotal();
+                totalUnits += cartitem.qty;
+            }
+            System.out.println("========================================");
+            System.out.printf("Cart Total: Rs %.2f | Distinct Items: %d | Total Units: %d\n", total, items.size(), totalUnits);
+        }
+    }
+
+    // Wishlist Feature
+    static class Wishlist 
+    {
+        private final ArrayList<GamingProduct> wishlist = new ArrayList<>();
+
+        public void addToWishlist(GamingProduct p) { wishlist.add(p); }
+
+        public boolean isEmpty() { return wishlist.isEmpty(); }
+
+        public void displayWishlist() 
+        {
+            System.out.println("\nYour Wishlist");
+            if (wishlist.isEmpty()) 
+            {
+                System.out.println("Wishlist is empty.");
+                return;
+            }
+            int i = 1;
+            for (GamingProduct p : wishlist) System.out.println((i++) + ". " + p.briefString());
+            System.out.println("Total items: " + wishlist.size());
+        }
+
+        public GamingProduct getItemByIndex(int index) 
+        {
+            if (index >= 1 && index <= wishlist.size()) return wishlist.get(index - 1);
+            return null;
+        }
+
+        public GamingProduct removeByIndex(int index) 
+        {
+            if (index >= 1 && index <= wishlist.size()) return wishlist.remove(index - 1);
+            return null;
+        }
+
+        public int size() { return wishlist.size(); }
+    }
+
+    // Payment Options
+    static class PaymentSystem 
+    {
+        private final ArrayList<String> methods = new ArrayList<>(Arrays.asList(
+                "Credit Card", "Debit Card", "UPI Payment", "Net Banking", "Cash on Delivery"));
+
+        public String selectPayment(Scanner input) 
+        {
+            System.out.println("\nPayment Methods");
+            for (int i = 0; i < methods.size(); i++) System.out.println((i + 1) + ". " + methods.get(i));
+            System.out.print("Select payment method (1-" + methods.size() + "): ");
+            int sel = safeNextInt(input, 1, methods.size());
+            String method = methods.get(sel - 1);
+            System.out.println("Selected: " + method);
+            return method;
+        }
+    }
+
+    // Order Management
+    static class Order 
+    {
+        long seq;
+        double total;
+        String payment;
+        boolean urgent;
+        boolean premium;
+        long timestamp;
+        Order(long s, double t, String p, boolean u, boolean pr) 
+        {
+            seq = s; total = t; payment = p; urgent = u; premium = pr;
+            timestamp = System.currentTimeMillis();
+        }
+        @Override
+        public String toString() 
+        {
+            return String.format("Order #%d | Rs %.2f | %s | %s", seq, total, payment,
+                    urgent ? "URGENT" : (premium ? "Premium" : "Normal"));
+        }
+    }
+
+    static class OrderQueue 
+    {
+        private long counter = 1001;
+        private final PriorityQueue<Order> pq;
+
+        public OrderQueue() 
+        {
+            pq = new PriorityQueue<>(new Comparator<Order>() 
+            {
+                @Override
+                public int compare(Order a, Order b) 
+                {
+                    int pa = a.urgent ? 2 : (a.premium ? 1 : 0);
+                    int pb = b.urgent ? 2 : (b.premium ? 1 : 0);
+                    if (pa != pb) return Integer.compare(pb, pa); // High priority first
+                    return Long.compare(a.seq, b.seq); // FIFO inside same priority
+                }
+            });
+        }
+
+        public void add(double total, String payment, boolean urgent, boolean premium) 
+        {
+            Order order = new Order(counter++, total, payment, urgent, premium);
+            pq.offer(order);
+            System.out.println("Queued: " + order);
+        }
+
+        public void processAll() 
+        {
+            System.out.println("\nORDER PROCESSING");
+            if (pq.isEmpty()) 
+            {
+                System.out.println("No orders to process.");
+                return;
+            }
+            int count = 0;
+            while (!pq.isEmpty()) 
+            {
+                System.out.println("Processed: " + pq.poll());
+                count++;
+            }
+            System.out.println("All orders processed! Count: " + count);
+        }
+    }
+}
