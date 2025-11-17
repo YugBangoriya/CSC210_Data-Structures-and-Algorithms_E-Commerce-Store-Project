@@ -1,0 +1,605 @@
+import java.util.*;
+
+public class Main 
+{
+    public static void main(String[] args) 
+    {
+        Scanner scanner = new Scanner(System.in);
+        // Declaring Different Functions
+        GamingDenInventory inventory = new GamingDenInventory();
+        ShoppingCart cart = new ShoppingCart();
+        PaymentSystem paymentSystem = new PaymentSystem();
+        OrderQueue orders = new OrderQueue();
+
+        System.out.println("Welcome to The Gaming Den");
+        System.out.println("Total Available Products in Inventory: " + inventory.getTotalProductCount());
+
+        // Providing Feature Option to Users 
+        while (true)
+        {
+            System.out.println("\n========================================");
+            System.out.println("The Gaming Den - Main Menu");
+            System.out.println("========================================");
+            System.out.println("1. Shop Products by Category");
+            System.out.println("2. View Cart");
+            System.out.println("3. Checkout");
+            System.out.println("4. Check Orders");
+            System.out.println("5. View All Products (Full List)");
+            System.out.println("6. Exit");
+            System.out.println("=========================================");
+            System.out.print("Enter your choice (1-6): ");
+            int choice = scanner.nextInt();
+
+            switch (choice) 
+            {
+                case 1:
+                    browseAndShop(inventory, cart, scanner);
+                    break;
+                case 2:
+                    cart.displayCart();
+                    break;
+                case 3:
+                    if (!cart.isEmpty()) 
+                    {
+                        String payment = paymentSystem.selectPayment(scanner);
+                        if (payment != null) 
+                        {
+                            double total = cart.getTotal();
+                            orders.addOrder(total, payment);
+                            cart.clearCart();
+                            System.out.println("Order placed successfully!");
+                        }
+                    } 
+                    else 
+                    {
+                        System.out.println("Cart is empty! Please add items first.");
+                    }
+                    break;
+                case 4:
+                    orders.processOrders();
+                    break;
+                case 5:
+                    inventory.displayAllProducts();
+                    break;
+                case 6:
+                    System.out.println("Thank you for visiting Gaming Den!");
+                    scanner.close();
+                    return;
+                default:
+                    System.out.println("Invalid choice! Please select 1-6.");
+            }
+        }
+    }
+
+    // Providing Category Option to Users
+    static void browseAndShop(GamingDenInventory inventory, ShoppingCart cart, Scanner scanner) 
+    {
+        System.out.println("\nBROWSE PRODUCTS BY CATEGORY");
+        System.out.println("1. Gaming Headphones");
+        System.out.println("2. Gaming Monitors");
+        System.out.println("3. Gaming Laptops");
+        System.out.println("4. Gaming Mouse");
+        System.out.println("5. Gaming Keyboards");
+        System.out.println("6. Gaming PCs");
+        System.out.println("7. Gaming Chairs");
+        System.out.println("8. Mousepads");
+        System.out.println("9. Speakers");
+        System.out.println("10. Webcams");
+        System.out.println("11. Back to Main Menu");
+        System.out.println("========================================");
+        System.out.print("Select category to browse: ");
+        int categoryChoice = scanner.nextInt();
+        
+        LinkedList<GamingProduct> selectedCategory = null;
+        String categoryName = "";
+
+        switch (categoryChoice) 
+        {
+            case 1:
+                selectedCategory = inventory.getGamingHeadphones();
+                categoryName = "Gaming Headphones";
+                break;
+            case 2:
+                selectedCategory = inventory.getGamingMonitors();
+                categoryName = "Gaming Monitors";
+                break;
+            case 3:
+                selectedCategory = inventory.getGamingLaptops();
+                categoryName = "Gaming Laptops";
+                break;
+            case 4:
+                selectedCategory = inventory.getGamingmouse();
+                categoryName = "Gaming Mouse";
+                break;
+            case 5:
+                selectedCategory = inventory.getGamingKeyboards();
+                categoryName = "Gaming Keyboards";
+                break;
+            case 6:
+                selectedCategory = inventory.getGamingPCs();
+                categoryName = "Gaming PCs";
+                break;
+            case 7:
+                selectedCategory = inventory.getGamingChairs();
+                categoryName = "Gaming Chairs";
+                break;
+            case 8:
+                selectedCategory = inventory.getGamingMousepads();
+                categoryName = "Mousepads";
+                break;
+            case 9:
+                selectedCategory = inventory.getGamingSpeakers();
+                categoryName = "Speakers";
+                break;
+            case 10:
+                selectedCategory = inventory.getGamingWebcams();
+                categoryName = "Webcams";
+                break;
+            case 11:
+                return;
+            default:
+                System.out.println("Invalid category!");
+                return;
+        }
+
+        // Displaying products for selected category
+        System.out.println("\n" + categoryName);
+        for (int i = 0; i < selectedCategory.size(); i++) 
+        {
+            System.out.println((i + 1) + ". " + selectedCategory.get(i));
+        }
+
+        System.out.println("\n" + (selectedCategory.size() + 1) + ". Back to category selection");
+        System.out.print("Select product to add to cart (1-" + (selectedCategory.size() + 1) + "): ");
+        int productChoice = scanner.nextInt();
+
+        // Handle back navigation
+        if (productChoice == selectedCategory.size() + 1) 
+        {
+            browseAndShop(inventory, cart, scanner);
+            return;
+        }
+
+        // Process product selection
+        if (productChoice >= 1 && productChoice <= selectedCategory.size()) 
+        {
+            GamingProduct selectedProduct = selectedCategory.get(productChoice - 1);
+            System.out.println("\nProduct Details");
+            System.out.println(selectedProduct.toString());
+            System.out.println("========================================");
+            System.out.print("Add this product to cart? (Y/N): ");
+            String choice = scanner.next();
+            if (choice.equalsIgnoreCase("Y")) 
+            {
+                cart.addItem(selectedProduct);
+                System.out.println(selectedProduct.getName() + " added to cart!");
+                System.out.print("Continue shopping? (Y/N): ");
+                String continueShopping = scanner.next();
+                if (continueShopping.equalsIgnoreCase("Y")) 
+                {
+                    browseAndShop(inventory, cart, scanner);
+                }
+            } 
+            else 
+            {
+                System.out.println("Product not added to cart.");
+            }
+        } 
+        else 
+        {
+            System.out.println("Invalid product selection!");
+        }
+    }
+
+    // Creating Product Inventory
+    static class GamingProduct 
+    {
+        private String name;
+        private double price;
+        private String color;
+        private String brand;
+        private String connectivity;
+        private double weight;
+        private String coo;
+        private int warranty;
+        private double rating;
+
+        public GamingProduct(String name, double price, String color, String brand, String connectivity, double weight, String countryOfOrigin, int warrantyYears, double rating) 
+        {
+            this.name = name;
+            this.price = price;
+            this.color = color;
+            this.brand = brand;
+            this.connectivity = connectivity;
+            this.weight = weight;
+            this.coo = coo;
+            this.warranty = warranty;
+            this.rating = rating;
+        }
+
+        // Getter methods
+        public String getName() { return name; }
+        public double getPrice() { return price; }
+        public String getBrand() { return brand; }
+
+        public String toString() 
+        {
+            return String.format("%s | Rs %.2f | (%s) | Rating: %.1f | Warranty: %d years | %s | %s | %.3f kg | %s",
+                    name, price, brand, rating, warranty, color, connectivity, weight, coo);
+        }
+    }
+
+    // Creating Cart System
+    static class ShoppingCart 
+    {
+        private LinkedList<GamingProduct> cartItems;
+
+        public ShoppingCart() 
+        {
+            cartItems = new LinkedList<>();
+        }
+
+        public void addItem(GamingProduct product) 
+        {
+            cartItems.addLast(product);
+        }
+
+        public void displayCart() 
+        {
+            System.out.println("\nShopping Cart");
+
+            if (cartItems.isEmpty()) 
+            {
+                System.out.println("Your cart is empty! /nAdd products to start shopping.");
+                return;
+            }
+
+            double total = 0;
+            int itemNumber = 1;
+
+            // Display each cart item with running total
+            for (GamingProduct item : cartItems) 
+            {
+                System.out.println(itemNumber + ". " + item);
+                total += item.getPrice();
+                itemNumber++;
+            }
+
+            System.out.println("========================================");
+            System.out.printf("Cart Total: Rs %.2f\n", total);
+            System.out.println("Total Items: " + cartItems.size());
+            System.out.println("========================================");
+        }
+
+        public boolean isEmpty() 
+        {
+            return cartItems.isEmpty();
+        }
+
+        public double getTotal() 
+        {
+            double total = 0;
+            for (GamingProduct item : cartItems) 
+            {
+                total += item.getPrice();
+            }
+            return total;
+        }
+
+        public void clearCart() 
+        {
+            cartItems.clear();
+        }
+    }
+
+    // Giving Payment Options
+    static class PaymentSystem 
+    {
+        private ArrayList<String> paymentMethods;
+
+        public PaymentSystem() 
+        {
+            paymentMethods = new ArrayList<>();
+            paymentMethods.add("Credit Card");
+            paymentMethods.add("Debit Card");
+            paymentMethods.add("UPI Payment");
+            paymentMethods.add("Net Banking");
+            paymentMethods.add("Cash on Delivery");
+        }
+
+        public String selectPayment(Scanner scanner) 
+        {
+            System.out.println("\nPayment Methods");
+            for (int i = 0; i < paymentMethods.size(); i++) 
+            {
+                System.out.println((i + 1) + ". " + paymentMethods.get(i));
+            }
+            System.out.println("========================================");
+            System.out.print("Select payment method (1-" + paymentMethods.size() + "): ");
+            int selection = scanner.nextInt();
+
+            if (selection >= 1 && selection <= paymentMethods.size()) 
+            {
+                String selectedPayment = paymentMethods.get(selection - 1);
+                System.out.println("Payment method selected: " + selectedPayment);
+                return selectedPayment;
+            } 
+            else 
+            {
+                System.out.println("Invalid payment method!");
+                return null;
+            }
+        }
+    }
+
+    // Creating Order processing system
+    static class OrderQueue 
+    {
+        private Queue<String> orders;
+        private int orderCounter;
+
+        public OrderQueue() 
+        {
+            orders = new LinkedList<>();
+            orderCounter = 1001;
+        }
+
+        public void addOrder(double total, String paymentMethod) 
+        {
+            String order = String.format("Order #%d | Rs %.2f | %s",
+                    orderCounter++, total, paymentMethod);
+            orders.offer(order);
+            System.out.println("Order added to processing queue: " + order);
+        }
+
+        public void processOrders() 
+        {
+            System.out.println("\nOrder Processing");
+
+            if (orders.isEmpty()) 
+            {
+                System.out.println("No orders to process.");
+                return;
+            }
+            // Processing orders in FIFO way
+            while (!orders.isEmpty()) 
+            {
+                String order = orders.poll();
+                System.out.println("Processed: " + order);
+            }
+
+            System.out.println("All orders processed successfully!");
+        }
+    }
+
+    // Complete gaming product inventory management
+    static class GamingDenInventory 
+    {
+        private LinkedList<GamingProduct> gamingHeadphones;
+        private LinkedList<GamingProduct> gamingMonitors;
+        private LinkedList<GamingProduct> gamingLaptops;
+        private LinkedList<GamingProduct> Gamingmouse;
+        private LinkedList<GamingProduct> gamingKeyboards;
+        private LinkedList<GamingProduct> gamingPCs;
+        private LinkedList<GamingProduct> gamingChairs;
+        private LinkedList<GamingProduct> gamingMousepads;
+        private LinkedList<GamingProduct> gamingSpeakers;
+        private LinkedList<GamingProduct> gamingWebcams;
+
+        public GamingDenInventory() 
+        {
+            initializeAllCategories();
+        }
+
+        private void initializeAllCategories() 
+        {
+            initializeGamingHeadphones();
+            initializeGamingMonitors();
+            initializeGamingLaptops();
+            initializeGamingmouse();
+            initializeGamingKeyboards();
+            initializeGamingPCs();
+            initializeGamingChairs();
+            initializeGamingMousepads();
+            initializeGamingSpeakers();
+            initializeGamingWebcams();
+        }
+
+        private void initializeGamingHeadphones() 
+        {
+            gamingHeadphones = new LinkedList<>();
+            gamingHeadphones.add(new GamingProduct("SteelSeries Arctis Pro Wireless", 32999.00, "Black", "SteelSeries", "Wireless Dual", 0.372, "Denmark", 2, 4.9));
+            gamingHeadphones.add(new GamingProduct("Corsair Virtuoso RGB Wireless XT", 21999.00, "Gunmetal", "Corsair", "Wireless 2.4GHz", 0.382, "USA", 2, 4.8));
+            gamingHeadphones.add(new GamingProduct("Razer BlackShark V2 Pro", 18999.00, "Black", "Razer", "Wireless 2.4GHz", 0.320, "Singapore", 2, 4.8));
+            gamingHeadphones.add(new GamingProduct("HyperX Cloud Flight S", 13999.00, "Black", "HyperX", "Wireless 2.4GHz", 0.315, "USA", 2, 4.8));
+            gamingHeadphones.add(new GamingProduct("Audio-Technica ATH-G1WL", 24999.00, "Black", "Audio-Technica", "Wireless 2.4GHz", 0.220, "Japan", 2, 4.9));
+            gamingHeadphones.add(new GamingProduct("Audeze Maxwell Wireless", 39999.00, "Black", "Audeze", "Wireless 2.4GHz/Bluetooth", 0.513, "USA", 2, 4.9));
+            gamingHeadphones.add(new GamingProduct("Razer Barracuda Pro Wireless", 27999.00, "Black", "Razer", "Wireless 2.4GHz/Bluetooth", 0.340, "Singapore", 1, 4.7));
+            gamingHeadphones.add(new GamingProduct("Logitech G PRO X 2 LIGHTSPEED", 24999.00, "Black", "Logitech", "Wireless LIGHTSPEED", 0.345, "Switzerland", 2, 4.8));
+            gamingHeadphones.add(new GamingProduct("SteelSeries Arctis Nova Pro Wireless", 37999.00, "Black", "SteelSeries", "Wireless Dual Battery", 0.338, "Denmark", 2, 4.8));
+            gamingHeadphones.add(new GamingProduct("HyperX Cloud Alpha Wireless", 17999.00, "Black/Red", "HyperX", "Wireless 2.4GHz", 0.298, "USA", 2, 4.7));
+        }
+
+        private void initializeGamingMonitors() 
+        {
+            gamingMonitors = new LinkedList<>();
+            gamingMonitors.add(new GamingProduct("ASUS ROG Swift PG279QM 27", 54999.00, "Black", "ASUS", "HDMI 2.0/DP 1.4", 7.0, "Taiwan", 3, 4.9));
+            gamingMonitors.add(new GamingProduct("Dell Alienware AW2721D 27", 49999.00, "Lunar Light", "Dell", "HDMI 2.0/DP 1.4", 6.4, "China", 3, 4.8));
+            gamingMonitors.add(new GamingProduct("LG 27GN950-B UltraGear", 64999.00, "Black", "LG", "HDMI 2.1/DP 1.4", 6.1, "South Korea", 3, 4.9));
+            gamingMonitors.add(new GamingProduct("Samsung Odyssey G7 32", 59999.00, "Black", "Samsung", "HDMI 2.0/DP 1.4", 9.3, "South Korea", 3, 4.8));
+            gamingMonitors.add(new GamingProduct("Acer Predator X27 27", 129999.00, "Black", "Acer", "HDMI 2.0/DP 1.4", 7.0, "Taiwan", 3, 4.9));
+            gamingMonitors.add(new GamingProduct("MSI MPG 321URX QD-OLED", 139999.00, "Black", "MSI", "HDMI 2.1/DP 2.1", 8.2, "Taiwan", 3, 4.9));
+            gamingMonitors.add(new GamingProduct("ASUS ROG Swift OLED PG32UCDM", 149999.00, "Black", "ASUS", "HDMI 2.1/DP 2.1", 7.8, "Taiwan", 3, 4.9));
+            gamingMonitors.add(new GamingProduct("Dell Alienware AW3225QF", 119999.00, "Lunar Light", "Dell", "HDMI 2.1/DP 2.1", 9.1, "China", 3, 4.8));
+            gamingMonitors.add(new GamingProduct("LG UltraGear 32GQ950-B", 89999.00, "Black", "LG", "HDMI 2.1/DP 1.4", 8.7, "South Korea", 3, 4.7));
+            gamingMonitors.add(new GamingProduct("HP Omen 32 QD-OLED", 134999.00, "Black", "HP", "HDMI 2.1/DP 1.4", 7.5, "Taiwan", 1, 4.8));
+        }
+
+        private void initializeGamingLaptops() 
+        {
+            gamingLaptops = new LinkedList<>();
+            gamingLaptops.add(new GamingProduct("ASUS ROG Zephyrus G15", 149999.00, "Eclipse Gray", "ASUS", "USB-C/HDMI", 1.9, "Taiwan", 2, 4.8));
+            gamingLaptops.add(new GamingProduct("Razer Blade 15", 179999.00, "Black", "Razer", "Thunderbolt 4", 2.1, "Taiwan", 1, 4.9));
+            gamingLaptops.add(new GamingProduct("MSI GE76 Raider", 199999.00, "Titanium Blue", "MSI", "USB-C/HDMI", 2.9, "Taiwan", 2, 4.7));
+            gamingLaptops.add(new GamingProduct("Alienware m15 R7", 189999.00, "Dark Side", "Dell", "USB-C/HDMI", 2.42, "China", 2, 4.8));
+            gamingLaptops.add(new GamingProduct("HP Omen 17", 124999.00, "Shadow Black", "HP", "USB-C/HDMI", 2.78, "China", 1, 4.6));
+            gamingLaptops.add(new GamingProduct("ASUS TUF Gaming F17", 119999.00, "Mecha Gray", "ASUS", "USB-C/HDMI", 2.6, "Taiwan", 2, 4.7));
+            gamingLaptops.add(new GamingProduct("Lenovo Legion Pro 5 16ARX8", 154999.00, "Storm Grey", "Lenovo", "USB-C/HDMI", 2.5, "China", 1, 4.8));
+            gamingLaptops.add(new GamingProduct("MSI Crosshair 16 HX", 163999.00, "Black", "MSI", "Thunderbolt 4/HDMI", 2.45, "Taiwan", 2, 4.9));
+            gamingLaptops.add(new GamingProduct("Acer Predator Helios Neo 16", 194999.00, "Abyssal Black", "Acer", "USB-C/HDMI", 2.7, "Taiwan", 1, 4.8));
+            gamingLaptops.add(new GamingProduct("Dell G15 5530 Gaming", 109999.00, "Dark Shadow Grey", "Dell", "USB-C/HDMI", 2.65, "China", 1, 4.6));
+        }
+
+        private void initializeGamingmouse() 
+        {
+            Gamingmouse = new LinkedList<>();
+            Gamingmouse.add(new GamingProduct("Logitech G102", 1250.00, "Black", "Logitech", "Wired", 0.085, "China", 2, 4.5));
+            Gamingmouse.add(new GamingProduct("Logitech G304", 2600.00, "Black", "Logitech", "Wireless", 0.099, "China", 2, 4.6));
+            Gamingmouse.add(new GamingProduct("Razer DeathAdder", 1400.00, "White", "Razer", "Wired", 0.105, "China", 1, 4.4));
+            Gamingmouse.add(new GamingProduct("Zebronics Astro", 450.00, "White", "Zebronics", "Wired", 0.120, "China", 2, 4.0));
+            Gamingmouse.add(new GamingProduct("Zebronics Transformer M", 700.00, "Grey & Blue", "Zebronics", "Wired", 0.115, "China", 1, 4.1));
+            Gamingmouse.add(new GamingProduct("ASUS TUF M4", 2850.00, "Black", "Asus", "Wired", 0.074, "Taiwan", 3, 4.7));
+            Gamingmouse.add(new GamingProduct("Lenovo M210", 1050.00, "Black", "Lenovo", "Wired", 0.095, "China", 3, 4.3));
+            Gamingmouse.add(new GamingProduct("Lenovo Legion M410", 3000.00, "Black", "Lenovo", "Wired", 0.110, "China", 3, 4.6));
+            Gamingmouse.add(new GamingProduct("Razer Basilisk V3", 4900.00, "Black", "Razer", "Wired", 0.101, "China", 1, 4.8));
+            Gamingmouse.add(new GamingProduct("Razer Viper V3", 19000.00, "Red", "Razer", "Wireless", 0.059, "China", 1, 4.9));
+        }
+
+        private void initializeGamingKeyboards() 
+        {
+            gamingKeyboards = new LinkedList<>();
+            gamingKeyboards.add(new GamingProduct("Zebronics War-K", 800.00, "Black", "Zebronics", "Wired", 0.650, "China", 1, 4.2));
+            gamingKeyboards.add(new GamingProduct("Zebronics Transformer K1", 600.00, "Black", "Zebronics", "Wired", 0.580, "China", 1, 4.0));
+            gamingKeyboards.add(new GamingProduct("Razer Blackwidow V3", 6550.00, "Black", "Razer", "Wired", 1.350, "China", 1, 4.8));
+            gamingKeyboards.add(new GamingProduct("Razer Huntsman Mini", 7050.00, "Mercury", "Razer", "Wired", 0.460, "China", 1, 4.7));
+            gamingKeyboards.add(new GamingProduct("Logitech G213 Prodigy", 4500.00, "Black", "Logitech", "Wired", 1.000, "China", 2, 4.6));
+            gamingKeyboards.add(new GamingProduct("Logitech G515 Lightspeed", 10000.00, "Black", "Logitech", "Wireless", 0.860, "China", 1, 4.8));
+            gamingKeyboards.add(new GamingProduct("Asus ROG Azoth", 27000.00, "White", "Asus", "Wireless", 1.490, "Taiwan", 2, 4.9));
+            gamingKeyboards.add(new GamingProduct("Lenovo Legion K510", 5000.00, "Black", "Lenovo", "Wired", 1.200, "China", 3, 4.5));
+            gamingKeyboards.add(new GamingProduct("HP GK400F", 2300.00, "Black", "HP", "Wired", 0.920, "China", 1, 4.3));
+            gamingKeyboards.add(new GamingProduct("HP K300", 1200.00, "Black", "HP", "Wired", 0.780, "China", 1, 4.2));
+        }
+
+        private void initializeGamingPCs() 
+        {
+            gamingPCs = new LinkedList<>();
+            gamingPCs.add(new GamingProduct("ASUS ROG Strix G15 Gaming Desktop", 124999.00, "Black", "ASUS", "USB/Ethernet", 15.5, "Taiwan", 2, 4.7));
+            gamingPCs.add(new GamingProduct("Dell Alienware Aurora R15", 179999.00, "Lunar Light", "Dell", "USB/Ethernet", 18.2, "China", 2, 4.8));
+            gamingPCs.add(new GamingProduct("MSI Infinite RS 13th", 169999.00, "Black", "MSI", "USB/Ethernet", 16.8, "Taiwan", 2, 4.7));
+            gamingPCs.add(new GamingProduct("HP Omen 45L Gaming Desktop", 154999.00, "Black", "HP", "USB/Ethernet", 17.3, "USA", 2, 4.6));
+            gamingPCs.add(new GamingProduct("Acer Predator Orion 7000", 189999.00, "Black", "Acer", "USB/Ethernet", 19.1, "Taiwan", 2, 4.8));
+            gamingPCs.add(new GamingProduct("Corsair Vengeance i7400", 164999.00, "Black", "Corsair", "USB/Ethernet", 16.5, "USA", 2, 4.7));
+            gamingPCs.add(new GamingProduct("Lenovo Legion Tower 7i", 149999.00, "Storm Grey", "Lenovo", "USB/Ethernet", 15.9, "China", 2, 4.6));
+            gamingPCs.add(new GamingProduct("NZXT Player: Three Prime", 139999.00, "White", "NZXT", "USB/Ethernet", 14.8, "USA", 1, 4.5));
+            gamingPCs.add(new GamingProduct("Origin PC Neuron Gaming Desktop", 199999.00, "Black", "Origin", "USB/Ethernet", 20.2, "USA", 1, 4.9));
+            gamingPCs.add(new GamingProduct("CyberPowerPC Gamer Supreme Liquid Cool", 129999.00, "Black", "CyberPowerPC", "USB/Ethernet", 16.1, "USA", 2, 4.5));
+        }
+
+        private void initializeGamingChairs() 
+        {
+            gamingChairs = new LinkedList<>();
+            gamingChairs.add(new GamingProduct("Cellbell Transformer Series", 10000.00, "Blue", "Cellbell", "Adjustable", 25.0, "India", 1, 4.3));
+            gamingChairs.add(new GamingProduct("GTPLAYER Gaming Chair", 11000.00, "White", "GTPLAYER", "Adjustable", 23.5, "Vietnam", 1, 4.4));
+            gamingChairs.add(new GamingProduct("AutoFull G7 Ergonomic Chair", 75000.00, "Black", "AutoFull", "Adjustable", 28.2, "China", 1, 4.8));
+            gamingChairs.add(new GamingProduct("Corsair T3 RUSH", 45000.00, "Grey", "Corsair", "Adjustable", 26.8, "China", 1, 4.7));
+            gamingChairs.add(new GamingProduct("Secretlab Titan Evo", 50000.00, "Brown", "Secretlab", "Adjustable", 32.1, "China", 1, 4.9));
+            gamingChairs.add(new GamingProduct("Dr Luxur Weavemonster", 18000.00, "Grey", "Dr Luxur", "Adjustable", 24.3, "China", 1, 4.5));
+            gamingChairs.add(new GamingProduct("Green Soul Blade Chair", 11000.00, "Blue", "Green Soul", "Adjustable", 22.7, "India", 1, 4.3));
+            gamingChairs.add(new GamingProduct("ASE Gaming Gold Series Chair", 7600.00, "Black", "ASE Gaming", "Adjustable", 21.5, "China", 1, 4.2));
+            gamingChairs.add(new GamingProduct("Cellbell Transformer Series (Grey)", 12000.00, "Grey", "Cellbell", "Adjustable", 25.2, "India", 1, 4.4));
+            gamingChairs.add(new GamingProduct("GTPLAYER Basic", 9000.00, "Black", "GTPLAYER", "Adjustable", 22.0, "China", 1, 4.1));
+        }
+
+        private void initializeGamingMousepads() 
+        {
+            gamingMousepads = new LinkedList<>();
+            gamingMousepads.add(new GamingProduct("HyperX Pulsefire Mat (Medium)", 1100.00, "Black", "HyperX", "Cloth", 0.450, "China", 1, 4.5));
+            gamingMousepads.add(new GamingProduct("HyperX Pulsefire Mat (Large/XL)", 1350.00, "Black", "HyperX", "Cloth", 0.680, "China", 1, 4.6));
+            gamingMousepads.add(new GamingProduct("Logitech Desk Mat – Studio Series", 2000.00, "Mid Grey", "Logitech", "Cloth", 0.750, "China", 1, 4.7));
+            gamingMousepads.add(new GamingProduct("Logitech G240 Cloth Gaming Pad", 1050.00, "Black", "Logitech", "Cloth", 0.340, "China", 1, 4.4));
+            gamingMousepads.add(new GamingProduct("Dell Standard Cloth Mousepad", 500.00, "Black", "Dell", "Cloth", 0.280, "Vietnam", 1, 4.0));
+            gamingMousepads.add(new GamingProduct("ASUS ROG Sheath Extended Pad", 5750.00, "Black", "ASUS ROG", "Cloth", 1.200, "China", 1, 4.8));
+            gamingMousepads.add(new GamingProduct("ASUS ROG Techmat XL Desk Mat", 525.00, "Black", "ASUS ROG", "Cloth", 0.420, "China", 1, 4.3));
+            gamingMousepads.add(new GamingProduct("Lenovo Legion Gaming Speed Pad", 525.00, "Black", "Lenovo", "Cloth", 0.380, "China", 1, 4.2));
+            gamingMousepads.add(new GamingProduct("Lenovo Cyber Tech Mouse Pad", 175.00, "Black", "Lenovo", "Cloth", 0.250, "China", 1, 4.0));
+            gamingMousepads.add(new GamingProduct("Zebronics Blaze RGB Gaming Pad", 700.00, "Black", "Zebronics", "RGB Cloth", 0.480, "China", 1, 4.2));
+        }
+
+        private void initializeGamingSpeakers() 
+        {
+            gamingSpeakers = new LinkedList<>();
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Fame", 379.00, "Black", "ZEBRONICS", "USB/AUX", 0.850, "China", 1, 4.0));
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Igloo 1", 399.00, "Black", "ZEBRONICS", "USB/AUX", 0.920, "China", 1, 4.1));
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Zeb Wonderbar", 699.00, "Black", "ZEBRONICS", "USB/AUX", 1.100, "China", 1, 4.2));
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Zeb-Warrior", 539.00, "Black", "ZEBRONICS", "USB/AUX", 0.980, "China", 1, 4.1));
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Zeb-Pluto", 269.00, "Black", "ZEBRONICS", "USB/AUX", 0.750, "China", 1, 3.9));
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Blues 2.0", 699.00, "Black", "ZEBRONICS", "USB/AUX", 1.050, "China", 1, 4.2));
+            gamingSpeakers.add(new GamingProduct("ZEBRONICS Igloo 2", 799.00, "Black", "ZEBRONICS", "USB/AUX", 1.150, "China", 1, 4.3));
+            gamingSpeakers.add(new GamingProduct("Logitech S150 Digital Usb", 1999.00, "Black", "Logitech", "USB", 1.350, "China", 1, 4.5));
+            gamingSpeakers.add(new GamingProduct("Logitech Z623", 379.00, "Black", "Logitech", "USB/AUX", 0.890, "China", 1, 4.0));
+            gamingSpeakers.add(new GamingProduct("Dell True Stereo Speakerphone", 8639.00, "White", "Dell", "USB/Bluetooth", 2.200, "China", 3, 4.7));
+        }
+
+        private void initializeGamingWebcams() 
+        {
+            gamingWebcams = new LinkedList<>();
+            gamingWebcams.add(new GamingProduct("Logitech Brio 100", 2695.00, "Black", "Logitech", "USB", 0.063, "China", 1, 4.4));
+            gamingWebcams.add(new GamingProduct("Logitech C270 HD", 1995.00, "Black", "Logitech", "USB", 0.075, "China", 2, 4.3));
+            gamingWebcams.add(new GamingProduct("Logitech C922 Pro Stream", 9600.00, "Black", "Logitech", "USB", 0.162, "China", 1, 4.7));
+            gamingWebcams.add(new GamingProduct("Logitech Brio 300 Full Hd", 5999.00, "Black", "Logitech", "USB", 0.090, "Vietnam", 1, 4.6));
+            gamingWebcams.add(new GamingProduct("ZEBRONICS Zeb-Crisp Pro Digital Zoom", 1425.00, "Black", "ZEBRONICS", "USB", 0.120, "China", 1, 4.1));
+            gamingWebcams.add(new GamingProduct("Zebronics FHD", 1199.00, "Black", "ZEBRONICS", "USB", 0.105, "India", 1, 4.0));
+            gamingWebcams.add(new GamingProduct("Zebronics Zeb-Ultimate Pro", 1399.00, "Black", "ZEBRONICS", "USB", 0.135, "China", 1, 4.1));
+            gamingWebcams.add(new GamingProduct("Lenovo 510 FHD", 5999.00, "White", "Lenovo", "USB", 0.145, "China", 3, 4.6));
+            gamingWebcams.add(new GamingProduct("Lenovo 300 FHD", 2799.00, "White", "Lenovo", "USB", 0.125, "China", 3, 4.4));
+            gamingWebcams.add(new GamingProduct("Lenovo Essential", 8205.00, "Black", "Lenovo", "USB", 0.180, "China", 1, 4.7));
+        }
+
+        // Category getter methods
+        public LinkedList<GamingProduct> getGamingHeadphones() { return gamingHeadphones; }
+        public LinkedList<GamingProduct> getGamingMonitors() { return gamingMonitors; }
+        public LinkedList<GamingProduct> getGamingLaptops() { return gamingLaptops; }
+        public LinkedList<GamingProduct> getGamingmouse() { return Gamingmouse; }
+        public LinkedList<GamingProduct> getGamingKeyboards() { return gamingKeyboards; }
+        public LinkedList<GamingProduct> getGamingPCs() { return gamingPCs; }
+        public LinkedList<GamingProduct> getGamingChairs() { return gamingChairs; }
+        public LinkedList<GamingProduct> getGamingMousepads() { return gamingMousepads; }
+        public LinkedList<GamingProduct> getGamingSpeakers() { return gamingSpeakers; }
+        public LinkedList<GamingProduct> getGamingWebcams() { return gamingWebcams; }
+
+        public void displayAllProducts() 
+        {
+            System.out.println("\nFull Product Catalog");
+            System.out.println("========================================");
+            displayCategory("Gaming Headphones", gamingHeadphones);
+            displayCategory("Gaming Monitors", gamingMonitors);
+            displayCategory("Gaming Laptops", gamingLaptops);
+            displayCategory("Gaming Mouse", Gamingmouse);
+            displayCategory("Gaming Keyboards", gamingKeyboards);
+            displayCategory("Gaming PCs", gamingPCs);
+            displayCategory("Gaming Chairs", gamingChairs);
+            displayCategory("Mousepads", gamingMousepads);
+            displayCategory("Speakers", gamingSpeakers);
+            displayCategory("Webcams", gamingWebcams);
+            System.out.println("========================================");
+        }
+
+        public void displayCategory(String categoryName, LinkedList<GamingProduct> products) 
+        {
+            System.out.println("\n=== " + categoryName.toUpperCase() + " ===");
+            int index = 1;
+            for (GamingProduct product : products) 
+            {
+                System.out.println(index++ + ". " + product);
+            }
+        }
+
+        public int getTotalProductCount() 
+        {
+            return gamingHeadphones.size() + gamingMonitors.size() + gamingLaptops.size() +
+                    Gamingmouse.size() + gamingKeyboards.size() + gamingPCs.size() +
+                    gamingChairs.size() + gamingMousepads.size() + gamingSpeakers.size() +
+                    gamingWebcams.size();
+        }
+    }
+}
